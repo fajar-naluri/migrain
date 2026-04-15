@@ -1,0 +1,1192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sponsor Code Migration Plan</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #0f172a; color: #e2e8f0; line-height: 1.6; }
+
+  /* Nav */
+  nav { position: fixed; top: 0; left: 0; right: 0; background: #1e293b; border-bottom: 1px solid #334155; padding: 12px 32px; z-index: 100; display: flex; gap: 16px; align-items: center; overflow-x: auto; }
+  nav a { color: #94a3b8; text-decoration: none; font-size: 13px; font-weight: 500; padding: 6px 12px; border-radius: 6px; white-space: nowrap; transition: all 0.2s; }
+  nav a:hover, nav a.active { color: #f8fafc; background: #334155; }
+  nav .nav-title { color: #f8fafc; font-weight: 700; font-size: 14px; margin-right: 8px; border-right: 1px solid #475569; padding-right: 16px; }
+
+  /* Sections */
+  section { max-width: 1200px; margin: 0 auto; padding: 100px 32px 60px; }
+  section + section { padding-top: 40px; }
+  h1 { font-size: 28px; color: #f8fafc; margin-bottom: 8px; }
+  h1 span { color: #64748b; font-weight: 400; font-size: 16px; }
+  h2 { font-size: 20px; color: #f8fafc; margin: 40px 0 16px; padding-bottom: 8px; border-bottom: 1px solid #1e293b; }
+  h3 { font-size: 15px; color: #94a3b8; margin: 24px 0 12px; text-transform: uppercase; letter-spacing: 0.5px; }
+  p { color: #94a3b8; margin-bottom: 16px; font-size: 14px; }
+  .subtitle { color: #64748b; font-size: 14px; margin-bottom: 32px; }
+  code { background: #334155; padding: 2px 6px; border-radius: 4px; font-size: 13px; color: #e2e8f0; }
+
+  /* Cards */
+  .card { background: #1e293b; border: 1px solid #334155; border-radius: 12px; padding: 24px; margin-bottom: 16px; }
+  .card-header { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
+  .card-header .icon { width: 36px; height: 36px; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 18px; }
+  .card-header h3 { margin: 0; color: #f8fafc; font-size: 16px; text-transform: none; letter-spacing: 0; }
+  .card-header .badge { font-size: 11px; padding: 2px 8px; border-radius: 4px; font-weight: 600; }
+
+  /* Colors */
+  .red { background: #7f1d1d; color: #fca5a5; }
+  .green { background: #14532d; color: #86efac; }
+  .yellow { background: #713f12; color: #fde047; }
+  .blue { background: #1e3a5f; color: #93c5fd; }
+  .purple { background: #581c87; color: #d8b4fe; }
+  .orange { background: #7c2d12; color: #fdba74; }
+  .cyan { background: #164e63; color: #67e8f9; }
+
+  /* Diagram containers */
+  .diagram { background: #0f172a; border: 1px solid #1e293b; border-radius: 12px; padding: 32px; margin: 16px 0; overflow-x: auto; }
+
+  /* Flow arrows */
+  .flow { display: flex; align-items: center; gap: 0; flex-wrap: wrap; justify-content: center; padding: 16px 0; }
+  .flow-item { background: #1e293b; border: 2px solid #334155; border-radius: 10px; padding: 14px 20px; text-align: center; min-width: 140px; }
+  .flow-item.highlight { border-color: #3b82f6; box-shadow: 0 0 20px rgba(59, 130, 246, 0.15); }
+  .flow-item .label { font-size: 12px; color: #64748b; margin-bottom: 4px; }
+  .flow-item .value { font-size: 14px; color: #f8fafc; font-weight: 600; }
+  .flow-arrow { color: #475569; font-size: 24px; padding: 0 8px; flex-shrink: 0; }
+
+  /* Side by side layout */
+  .split { display: grid; grid-template-columns: 1fr 60px 1fr; gap: 0; align-items: start; margin: 24px 0; }
+  .split-arrow { display: flex; align-items: center; justify-content: center; padding-top: 40px; color: #3b82f6; font-size: 32px; font-weight: bold; }
+  @media (max-width: 768px) { .split { grid-template-columns: 1fr; gap: 16px; } .split-arrow { padding: 0; transform: rotate(90deg); } }
+
+  /* Table boxes */
+  .table-box { background: #1e293b; border-radius: 10px; overflow: hidden; border: 1px solid #334155; }
+  .table-box.source { border-color: #ef4444; }
+  .table-box.target { border-color: #22c55e; }
+  .table-box .table-title { padding: 10px 16px; font-weight: 700; font-size: 14px; display: flex; align-items: center; gap: 8px; }
+  .table-box.source .table-title { background: #450a0a; color: #fca5a5; }
+  .table-box.target .table-title { background: #052e16; color: #86efac; }
+  .table-box .table-row { padding: 6px 16px; font-size: 13px; color: #cbd5e1; border-top: 1px solid #0f172a; display: flex; justify-content: space-between; }
+  .table-box .table-row:hover { background: #334155; }
+  .table-box .table-row .col-type { color: #64748b; font-size: 12px; font-family: monospace; }
+  .table-box .table-row .col-name { font-family: monospace; }
+  .table-box .table-row.pk { background: rgba(59, 130, 246, 0.1); }
+  .table-box .table-row.fk { background: rgba(168, 85, 247, 0.05); }
+  .table-box .table-row.new { background: rgba(34, 197, 94, 0.1); }
+
+  /* Migration steps */
+  .steps { position: relative; padding-left: 32px; }
+  .steps::before { content: ''; position: absolute; left: 14px; top: 0; bottom: 0; width: 2px; background: #334155; }
+  .step { position: relative; margin-bottom: 24px; }
+  .step::before { content: ''; position: absolute; left: -25px; top: 6px; width: 16px; height: 16px; border-radius: 50%; background: #334155; border: 3px solid #0f172a; z-index: 1; }
+  .step.active::before { background: #3b82f6; }
+  .step.done::before { background: #22c55e; }
+  .step .step-title { font-size: 15px; color: #f8fafc; font-weight: 600; margin-bottom: 4px; }
+  .step .step-desc { font-size: 13px; color: #94a3b8; }
+  .step .step-deps { font-size: 12px; color: #64748b; margin-top: 4px; font-style: italic; }
+  .step .parallel-badge { display: inline-block; font-size: 11px; background: #1e3a5f; color: #93c5fd; padding: 1px 8px; border-radius: 4px; margin-left: 8px; }
+
+  /* Grid layouts */
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; }
+  .grid-4 { display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 12px; }
+  @media (max-width: 768px) { .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; } }
+
+  /* Mapping rows */
+  .mapping { display: grid; grid-template-columns: 1fr 40px 1fr 1fr; gap: 8px; align-items: center; padding: 8px 16px; font-size: 13px; font-family: monospace; border-bottom: 1px solid #1e293b; }
+  .mapping:hover { background: #1e293b; }
+  .mapping .arrow { text-align: center; color: #3b82f6; }
+  .mapping .transform { font-family: -apple-system, sans-serif; color: #fde047; font-size: 12px; }
+  .mapping-header { font-family: -apple-system, sans-serif; font-weight: 700; color: #64748b; font-size: 11px; text-transform: uppercase; letter-spacing: 1px; }
+
+  /* Phase timeline */
+  .timeline { display: flex; gap: 0; margin: 24px 0; }
+  .phase { flex: 1; padding: 20px; border: 1px solid #334155; position: relative; }
+  .phase:first-child { border-radius: 10px 0 0 10px; }
+  .phase:last-child { border-radius: 0 10px 10px 0; }
+  .phase .phase-label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 8px; }
+  .phase .phase-title { font-size: 14px; color: #f8fafc; font-weight: 600; margin-bottom: 6px; }
+  .phase .phase-desc { font-size: 12px; color: #94a3b8; }
+  .phase::after { content: '\25B6'; position: absolute; right: -8px; top: 50%; transform: translateY(-50%); color: #475569; z-index: 1; font-size: 12px; }
+  .phase:last-child::after { display: none; }
+  @media (max-width: 900px) { .timeline { flex-direction: column; } .phase { border-radius: 0 !important; } .phase::after { display: none; } }
+
+  /* Validation flow */
+  .vflow { display: flex; flex-direction: column; align-items: center; gap: 0; margin: 24px 0; }
+  .vnode { padding: 12px 24px; border-radius: 8px; font-size: 13px; text-align: center; min-width: 200px; font-weight: 500; }
+  .vnode.process { background: #1e293b; border: 1px solid #334155; color: #e2e8f0; }
+  .vnode.decision { background: #1e293b; border: 2px solid #3b82f6; color: #93c5fd; transform: rotate(0deg); border-radius: 4px; position: relative; }
+  .vnode.success { background: #052e16; border: 1px solid #22c55e; color: #86efac; }
+  .vnode.error { background: #450a0a; border: 1px solid #ef4444; color: #fca5a5; }
+  .vconnector { width: 2px; height: 20px; background: #475569; }
+  .vbranch { display: flex; gap: 24px; align-items: flex-start; }
+  .vbranch-label { font-size: 11px; color: #64748b; margin-bottom: 4px; text-align: center; }
+
+  /* Risk table */
+  .risk-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .risk-table th { text-align: left; padding: 10px 16px; background: #1e293b; color: #94a3b8; font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; border-bottom: 2px solid #334155; }
+  .risk-table td { padding: 10px 16px; border-bottom: 1px solid #1e293b; vertical-align: top; }
+  .risk-table tr:hover td { background: #1e293b; }
+  .risk-high { color: #fca5a5; }
+  .risk-med { color: #fde047; }
+  .risk-low { color: #86efac; }
+
+  /* Attach flow */
+  .attach-step { display: flex; gap: 16px; align-items: flex-start; margin-bottom: 16px; }
+  .attach-num { width: 32px; height: 32px; border-radius: 50%; background: #334155; color: #f8fafc; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 14px; flex-shrink: 0; }
+  .attach-body { flex: 1; }
+  .attach-title { font-size: 14px; color: #f8fafc; font-weight: 600; margin-bottom: 4px; }
+  .attach-desc { font-size: 13px; color: #94a3b8; }
+  .attach-code { font-size: 12px; color: #64748b; font-family: monospace; margin-top: 4px; }
+  .attach-tables { display: flex; gap: 6px; margin-top: 6px; flex-wrap: wrap; }
+  .attach-tag { font-size: 11px; padding: 2px 8px; border-radius: 4px; font-weight: 600; }
+
+  /* Call chain */
+  .chain { background: #0f172a; border: 1px solid #1e293b; border-radius: 8px; padding: 16px; margin: 16px 0; font-family: monospace; font-size: 13px; line-height: 2; color: #94a3b8; overflow-x: auto; }
+  .chain .fn { color: #93c5fd; }
+  .chain .file { color: #64748b; }
+  .chain .indent { padding-left: 24px; }
+  .chain .indent2 { padding-left: 48px; }
+  .chain .indent3 { padding-left: 72px; }
+
+  /* Phase outline */
+  .phase-card { background: #1e293b; border: 1px solid #334155; border-radius: 12px; padding: 20px; margin-bottom: 12px; }
+  .phase-card .phase-card-header { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+  .phase-card .phase-badge { font-size: 12px; font-weight: 700; padding: 4px 12px; border-radius: 6px; }
+  .phase-card .phase-card-title { font-size: 16px; color: #f8fafc; font-weight: 700; }
+  .phase-card .task-list { list-style: none; padding: 0; }
+  .phase-card .task-list li { font-size: 13px; color: #cbd5e1; padding: 4px 0; padding-left: 20px; position: relative; }
+  .phase-card .task-list li::before { content: ''; position: absolute; left: 0; top: 10px; width: 10px; height: 10px; border: 2px solid #475569; border-radius: 3px; }
+  .phase-card .task-list .sub { padding-left: 40px; color: #94a3b8; font-size: 12px; }
+  .phase-card .task-list .sub::before { left: 20px; width: 8px; height: 8px; }
+</style>
+</head>
+<body>
+
+<nav>
+  <span class="nav-title">Sponsor Code Migration</span>
+  <a href="#overview">Overview</a>
+  <a href="#auth-flow">Auth Flow</a>
+  <a href="#validation">Code Validation</a>
+  <a href="#attach-flow">Coupon Attach Flow</a>
+  <a href="#creation-flow">Coupon Creation</a>
+  <a href="#current">Current DB Schema</a>
+  <a href="#mapping">Table Mapping</a>
+  <a href="#target-schema">Target Schema</a>
+  <a href="#field-mapping">Field Mapping</a>
+  <a href="#migration-order">Migration Order</a>
+  <a href="#phases">Phase Outline</a>
+  <a href="#timeline">Timeline</a>
+  <a href="#risks">Risks</a>
+</nav>
+
+<!-- ===== OVERVIEW ===== -->
+<section id="overview">
+  <h1>Sponsor Code Migration <span>Pathfinder v1 -> Entitlement Service v2</span></h1>
+  <p class="subtitle">Moving sponsor/coupon code management from the Elixir monolith into the NestJS entitlement service</p>
+
+  <div class="grid-3">
+    <div class="card">
+      <div class="card-header">
+        <div class="icon red">!</div>
+        <div>
+          <h3>Problem</h3>
+          <p style="margin:0; font-size:13px">Sponsor code data lives in Pathfinder (legacy Elixir monolith). Admin 2.0 has to talk to two backends.</p>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-header">
+        <div class="icon green">+</div>
+        <div>
+          <h3>Solution</h3>
+          <p style="margin:0; font-size:13px">Migrate all 6 coupon tables into the entitlement service. Single backend for Admin 2.0.</p>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-header">
+        <div class="icon blue">?</div>
+        <div>
+          <h3>Open Question</h3>
+          <p style="margin:0; font-size:13px">How do Pathfinder plan IDs (integers) map to entitlement service plan IDs (UUIDs)?</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <h3>Key Decisions</h3>
+  <div class="grid-3">
+    <div class="card" style="border-left: 3px solid #3b82f6">
+      <strong style="color:#93c5fd; font-size:12px">SCOPE</strong>
+      <p style="color:#f8fafc; margin-top:4px; margin-bottom:0; font-size:14px">Everything - all 6 tables including coach rules and banners</p>
+    </div>
+    <div class="card" style="border-left: 3px solid #a855f7">
+      <strong style="color:#d8b4fe; font-size:12px">SUBSCRIPTION FK</strong>
+      <p style="color:#f8fafc; margin-top:4px; margin-bottom:0; font-size:14px">Add sponsorCodeId FK, keep couponCode text temporarily</p>
+    </div>
+    <div class="card" style="border-left: 3px solid #22c55e">
+      <strong style="color:#86efac; font-size:12px">ID MAPPING</strong>
+      <p style="color:#f8fafc; margin-top:4px; margin-bottom:0; font-size:14px">legacy_id column on each new table for Pathfinder int IDs</p>
+    </div>
+  </div>
+</section>
+
+<!-- ===== AUTH FLOW ===== -->
+<section id="auth-flow">
+  <h2>How Sponsor Codes Fit in the Auth Flow</h2>
+  <p>Sponsor codes determine which plan a member gets, which determines their features in the JWT. This is the end-to-end flow that already works today.</p>
+
+  <div class="card">
+    <div class="flow">
+      <div class="flow-item">
+        <div class="label">Member</div>
+        <div class="value">Enters sponsor code</div>
+      </div>
+      <div class="flow-arrow">&rarr;</div>
+      <div class="flow-item highlight" style="border-color:#eab308">
+        <div class="label" style="color:#eab308">Sponsor Code</div>
+        <div class="value">Resolves to Plan</div>
+      </div>
+      <div class="flow-arrow">&rarr;</div>
+      <div class="flow-item">
+        <div class="label">Subscription</div>
+        <div class="value">User linked to Plan</div>
+      </div>
+      <div class="flow-arrow">&rarr;</div>
+      <div class="flow-item">
+        <div class="label">Login via Cognito</div>
+        <div class="value">PreTokenGen Lambda</div>
+      </div>
+      <div class="flow-arrow">&rarr;</div>
+      <div class="flow-item">
+        <div class="label">Entitlement Service</div>
+        <div class="value">Resolves features</div>
+      </div>
+      <div class="flow-arrow">&rarr;</div>
+      <div class="flow-item highlight">
+        <div class="label">JWT Token</div>
+        <div class="value">Feature claims</div>
+      </div>
+      <div class="flow-arrow">&rarr;</div>
+      <div class="flow-item">
+        <div class="label">App / Web</div>
+        <div class="value">Feature gate</div>
+      </div>
+    </div>
+
+    <div style="margin-top:24px; padding:16px; background:#0f172a; border-radius:8px">
+      <h3 style="margin-top:0; color:#93c5fd">Feature Resolution Chain</h3>
+      <div class="flow" style="font-size:13px">
+        <div class="flow-item" style="min-width:100px; padding:8px 12px; background:#713f12; border-color:#eab308">
+          <div class="value" style="font-size:12px; color:#fde047">sponsor_codes</div>
+        </div>
+        <div class="flow-arrow" style="font-size:16px">&rarr;</div>
+        <div class="flow-item" style="min-width:100px; padding:8px 12px">
+          <div class="value" style="font-size:12px">subscriptions</div>
+        </div>
+        <div class="flow-arrow" style="font-size:16px">&rarr;</div>
+        <div class="flow-item" style="min-width:100px; padding:8px 12px">
+          <div class="value" style="font-size:12px">plans</div>
+        </div>
+        <div class="flow-arrow" style="font-size:16px">&rarr;</div>
+        <div class="flow-item" style="min-width:100px; padding:8px 12px">
+          <div class="value" style="font-size:12px">plan_features</div>
+        </div>
+        <div class="flow-arrow" style="font-size:16px">&rarr;</div>
+        <div class="flow-item" style="min-width:100px; padding:8px 12px; background:#14532d; border-color:#22c55e">
+          <div class="value" style="font-size:12px; color:#86efac">features</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card" style="margin-top:16px; border-left: 3px solid #eab308">
+    <h3 style="margin-top:0; color:#fde047">Key Insight: Plan is on Coupon, Subscription is on User</h3>
+    <p style="margin-bottom:8px">A coupon holds a <code>plan_id</code> as a template: "users on this code get Plan X". When a user applies a coupon, a <strong>subscription</strong> is created on the user with that plan copied over. After that, the subscription stands on its own.</p>
+    <div class="flow" style="font-size:13px; padding: 8px 0;">
+      <div class="flow-item" style="min-width:100px; padding:8px 12px; background:#713f12; border-color:#eab308">
+        <div class="label" style="color:#eab308">Coupon</div>
+        <div class="value" style="font-size:12px; color:#fde047">has plan_id (template)</div>
+      </div>
+      <div class="flow-arrow" style="font-size:14px">copied at<br>signup</div>
+      <div class="flow-item" style="min-width:100px; padding:8px 12px">
+        <div class="label">User</div>
+        <div class="value" style="font-size:12px">has Subscription</div>
+      </div>
+      <div class="flow-arrow" style="font-size:16px">&rarr;</div>
+      <div class="flow-item" style="min-width:100px; padding:8px 12px">
+        <div class="label">Subscription</div>
+        <div class="value" style="font-size:12px">has plan_id (instance)</div>
+      </div>
+      <div class="flow-arrow" style="font-size:16px">&rarr;</div>
+      <div class="flow-item" style="min-width:100px; padding:8px 12px; background:#14532d; border-color:#22c55e">
+        <div class="label">Plan</div>
+        <div class="value" style="font-size:12px; color:#86efac">has Features</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== VALIDATION FLOW ===== -->
+<section id="validation">
+  <h2>Sponsor Code Validation Logic</h2>
+  <p>This logic currently lives in Pathfinder's <code>Coupons.validate/1</code> and needs to be ported to the entitlement service.</p>
+
+  <div class="card">
+    <div class="vflow">
+      <div class="vnode process" style="background:#1e3a5f; border-color:#3b82f6">User enters code (e.g. "PETRO2024")</div>
+      <div class="vconnector"></div>
+      <div class="vnode process">Lowercase: "petro2024"</div>
+      <div class="vconnector"></div>
+      <div class="vnode decision">Search <strong>sponsor_code_aliases</strong> WHERE name = 'petro2024'</div>
+      <div class="vconnector"></div>
+
+      <div class="vbranch">
+        <div style="text-align:center">
+          <div class="vbranch-label">Not found</div>
+          <div class="vconnector" style="margin:0 auto"></div>
+          <div class="vnode decision" style="min-width:180px">Search <strong>sponsor_codes</strong> WHERE code = 'petro2024'</div>
+          <div class="vconnector" style="margin:0 auto"></div>
+          <div class="vbranch" style="justify-content:center">
+            <div style="text-align:center">
+              <div class="vbranch-label">Not found</div>
+              <div class="vconnector" style="margin:0 auto"></div>
+              <div class="vnode error">CODE_NOT_FOUND</div>
+            </div>
+            <div style="text-align:center">
+              <div class="vbranch-label">Found</div>
+              <div class="vconnector" style="margin:0 auto"></div>
+              <div class="vnode process" style="font-size:12px">&darr; continue checks</div>
+            </div>
+          </div>
+        </div>
+        <div style="text-align:center">
+          <div class="vbranch-label">Found</div>
+          <div class="vconnector" style="margin:0 auto"></div>
+          <div class="vnode process" style="font-size:12px">&darr; continue checks</div>
+        </div>
+      </div>
+
+      <div class="vconnector"></div>
+      <div class="vnode decision">active = true?</div>
+      <div class="vconnector"></div>
+
+      <div class="vbranch">
+        <div style="text-align:center">
+          <div class="vbranch-label">No</div>
+          <div class="vconnector" style="margin:0 auto"></div>
+          <div class="vnode error">CODE_NOT_FOUND</div>
+        </div>
+        <div style="text-align:center">
+          <div class="vbranch-label">Yes</div>
+          <div class="vconnector" style="margin:0 auto"></div>
+          <div class="vnode decision">is_community = true?</div>
+          <div class="vconnector" style="margin:0 auto"></div>
+          <div class="vbranch" style="justify-content:center">
+            <div style="text-align:center">
+              <div class="vbranch-label">Yes (signup blocked)</div>
+              <div class="vconnector" style="margin:0 auto"></div>
+              <div class="vnode error">CODE_NOT_FOUND</div>
+            </div>
+            <div style="text-align:center">
+              <div class="vbranch-label">No</div>
+              <div class="vconnector" style="margin:0 auto"></div>
+              <div class="vnode decision">usage_limit set?</div>
+              <div class="vconnector" style="margin:0 auto"></div>
+              <div class="vbranch" style="justify-content:center">
+                <div style="text-align:center">
+                  <div class="vbranch-label">No limit</div>
+                  <div class="vconnector" style="margin:0 auto"></div>
+                  <div class="vnode success">VALID - return sponsor code</div>
+                </div>
+                <div style="text-align:center">
+                  <div class="vbranch-label">Has limit</div>
+                  <div class="vconnector" style="margin:0 auto"></div>
+                  <div class="vnode decision">users >= limit?</div>
+                  <div class="vconnector" style="margin:0 auto"></div>
+                  <div class="vbranch" style="justify-content:center">
+                    <div style="text-align:center">
+                      <div class="vbranch-label">Yes</div>
+                      <div class="vconnector" style="margin:0 auto"></div>
+                      <div class="vnode error">CODE_EXCEED_LIMIT</div>
+                    </div>
+                    <div style="text-align:center">
+                      <div class="vbranch-label">No</div>
+                      <div class="vconnector" style="margin:0 auto"></div>
+                      <div class="vnode success">VALID - return sponsor code</div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== ATTACH FLOW ===== -->
+<section id="attach-flow">
+  <h2>Coupon Attach Flow - What Happens When a User Applies a Code</h2>
+  <p>Entry point: <code>POST /api/user/coupons</code> &rarr; <code>Api.CouponController.create/2</code>. This is the most important flow, a coupon is not just a code, it's an entire user configuration bundle.</p>
+
+  <div class="card">
+    <h3 style="margin-top:0; color:#93c5fd">Call Chain</h3>
+    <div class="chain">
+      <div><span class="fn">Api.CouponController.create/2</span></div>
+      <div class="indent">&rarr; <span class="fn">Coupons.validate/1</span></div>
+      <div class="indent2">&rarr; <span class="fn">get_coupon_by_code/1</span>, search aliases then primary</div>
+      <div class="indent2">&rarr; <span class="fn">exceed_usage?/1</span>, count users with coupon_id</div>
+      <div class="indent">&rarr; <span class="fn">Coupons.attach_coupon_to_user/3</span></div>
+      <div class="indent2">&rarr; <span class="fn">Coupon.validate/2</span>, set user.coupon_id + code_id</div>
+      <div class="indent2">&rarr; <span class="fn">Repo.update!(user)</span></div>
+      <div class="indent2">&rarr; <span class="fn">sync_subscription_with_coupon/2</span></div>
+      <div class="indent3">&rarr; <span class="fn">Subscriptions.unset_primary_subscription</span></div>
+      <div class="indent3">&rarr; <span class="fn">Subscriptions.create_subscription</span>, from coupon.plan</div>
+      <div class="indent3">&rarr; <span class="fn">Subscriptions.activate!</span></div>
+      <div class="indent3">&rarr; <span class="fn">Subscriptions.create_subscription_history</span></div>
+      <div class="indent2">&rarr; <span class="fn">Channels.update_channel_main_coach</span></div>
+      <div class="indent2">&rarr; <span class="fn">delete_and_create_user_banners</span></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3 style="margin-top:0; color:#93c5fd">Step-by-Step Side Effects</h3>
+
+    <div class="attach-step">
+      <div class="attach-num" style="background:#3b82f6">1</div>
+      <div class="attach-body">
+        <div class="attach-title">Update User Record</div>
+        <div class="attach-desc">Sets the coupon and code on the user, plus the sponsor name on the user's invitation</div>
+        <div class="attach-code">user.coupon_id = coupon.id, user.code_id = code.id, user.invitation.sponsor = coupon.sponsor</div>
+        <div class="attach-tables">
+          <span class="attach-tag red">users</span>
+          <span class="attach-tag red">invitations</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="attach-step">
+      <div class="attach-num" style="background:#eab308">2</div>
+      <div class="attach-body">
+        <div class="attach-title">Create Subscription from Coupon's Plan</div>
+        <div class="attach-desc">Unsets the user's current primary subscription, then creates a new trial subscription using the coupon's plan. Records audit history.</div>
+        <div class="attach-code">Subscription{user_id: user.id, plan_id: coupon.plan.id, trial: true, primary: true, end_at: now + plan.trial_days}</div>
+        <div class="attach-tables">
+          <span class="attach-tag red">subscriptions</span>
+          <span class="attach-tag red">subscription_histories</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="attach-step">
+      <div class="attach-num" style="background:#a855f7">3</div>
+      <div class="attach-body">
+        <div class="attach-title">Update Main Coach Channel</div>
+        <div class="attach-desc">If coupon has <code>main_coach_channel_type</code> set: unsets all user's channels' <code>is_main_coach</code>, then finds the channel matching the coupon's type and marks it as main.</div>
+        <div class="attach-code">UPDATE channels SET is_main_coach = true WHERE user_id = X AND type = coupon.main_coach_channel_type</div>
+        <div class="attach-tables">
+          <span class="attach-tag red">channels</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="attach-step">
+      <div class="attach-num" style="background:#22c55e">4</div>
+      <div class="attach-body">
+        <div class="attach-title">Rebuild User Banners</div>
+        <div class="attach-desc">Deletes all existing <code>user_banners</code> for the user, then recreates them from the coupon's <code>coupon_banners</code> associations (onboarding tasks in the app).</div>
+        <div class="attach-code">DELETE user_banners WHERE user_id = X; INSERT user_banners FROM coupon_banners WHERE coupon_id = coupon.id</div>
+        <div class="attach-tables">
+          <span class="attach-tag red">user_banners</span>
+          <span class="attach-tag red">coupon_banners</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card" style="border-left:3px solid #fde047">
+    <strong style="color:#fde047; font-size:13px">What a Coupon Touches</strong>
+    <div style="margin-top:12px; font-size:13px; color:#cbd5e1; line-height:2;">
+      <strong style="color:#f8fafc">Coupon</strong> &rarr; <span style="color:#93c5fd">Plan</span> &rarr; Features (via plan_features) &rarr; JWT claims<br>
+      <strong style="color:#f8fafc">Coupon</strong> &rarr; <span style="color:#93c5fd">Subscription</span> (created for user, with plan copied from coupon)<br>
+      <strong style="color:#f8fafc">Coupon</strong> &rarr; <span style="color:#d8b4fe">coupon_codes[]</span> (aliases for the same sponsor code)<br>
+      <strong style="color:#f8fafc">Coupon</strong> &rarr; <span style="color:#d8b4fe">coupons_plans[]</span> (country &rarr; plan overrides)<br>
+      <strong style="color:#f8fafc">Coupon</strong> &rarr; <span style="color:#d8b4fe">channel_assignment_rules[]</span> &rarr; experts[] (coach assignment)<br>
+      <strong style="color:#f8fafc">Coupon</strong> &rarr; <span style="color:#d8b4fe">coupon_banners[]</span> &rarr; user_banners (onboarding tasks)<br>
+      <strong style="color:#f8fafc">Coupon</strong> &rarr; <span style="color:#d8b4fe">users[]</span> (user.coupon_id, user.code_id, user.invitation.sponsor)
+    </div>
+  </div>
+</section>
+
+<!-- ===== CREATION FLOW ===== -->
+<section id="creation-flow">
+  <h2>Coupon Creation Flow (Admin)</h2>
+  <p>Creation happens in the old Pathfinder admin (server-rendered). It's a multi-step process across two forms.</p>
+
+  <div class="card">
+    <h3 style="margin-top:0; color:#93c5fd">Step 1: Create Coupon + Codes</h3>
+    <p>Controller: <code>Admin.CouponController.create/2</code><br>
+    Calls: <code>Coupons.create_coupon_with_codes/1</code> &rarr; <code>Coupon.changeset_with_codes/2</code></p>
+
+    <div class="grid-2" style="margin-top:12px">
+      <div>
+        <strong style="color:#f8fafc; font-size:13px">Creates in <code>coupons</code> table:</strong>
+        <ul style="font-size:13px; color:#94a3b8; margin-top:8px; padding-left:16px; line-height:2;">
+          <li><code>title</code>, <code>code</code> (lowercased, unique), required</li>
+          <li><code>value_type</code>, <code>value</code> (converted to <code>value_cents</code>), required</li>
+          <li><code>plan_id</code>: required, FK to plans</li>
+          <li><code>sponsor</code>, <code>description</code>, <code>message</code></li>
+          <li><code>currency</code> (hardcoded "MYR")</li>
+          <li><code>logo</code>, <code>home_image</code> (uploaded to S3)</li>
+          <li><code>limit</code>, <code>active</code>, <code>main_coach_channel_type</code>, <code>is_community</code></li>
+        </ul>
+      </div>
+      <div>
+        <strong style="color:#f8fafc; font-size:13px">Also creates:</strong>
+        <ul style="font-size:13px; color:#94a3b8; margin-top:8px; padding-left:16px; line-height:2;">
+          <li><code>coupon_codes</code> rows: parsed from <code>virtual_codes</code> (newline-separated text, each line = alias code)</li>
+          <li><code>coupons_plans</code> rows: country-specific plan overrides via <code>cast_assoc</code></li>
+        </ul>
+        <p style="margin-top:12px; font-size:12px; color:#64748b">On success, redirects to channel assignment rules page.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3 style="margin-top:0; color:#93c5fd">Step 2: Configure Coach Assignment Rules</h3>
+    <p>Controller: <code>Admin.ChannelAssignmentRuleController.create/2</code><br>
+    Calls: <code>Coupons.create_channel_assignment_rules/2</code></p>
+
+    <div class="grid-2" style="margin-top:12px">
+      <div>
+        <strong style="color:#f8fafc; font-size:13px">Creates in <code>channel_assignment_rules</code>:</strong>
+        <ul style="font-size:13px; color:#94a3b8; margin-top:8px; padding-left:16px; line-height:2;">
+          <li><code>type</code> (channel type enum)</li>
+          <li><code>languages[]</code>, <code>countries[]</code> (arrays)</li>
+          <li><code>gender</code> ("all", "male", "female")</li>
+          <li><code>photo</code> (uploaded to S3)</li>
+          <li><code>is_hidden</code></li>
+          <li>Unique on: <code>(coupon_id, type, languages, countries, gender)</code></li>
+        </ul>
+      </div>
+      <div>
+        <strong style="color:#f8fafc; font-size:13px">Also creates:</strong>
+        <ul style="font-size:13px; color:#94a3b8; margin-top:8px; padding-left:16px; line-height:2;">
+          <li><code>channel_assignment_rules_experts</code>: links each rule to one or more expert users (coaches)</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3 style="margin-top:0; color:#93c5fd">Step 3: Assign Banners (Pathway)</h3>
+    <p>Controller: <code>ChannelAssignmentRuleController.create_pathway/2</code><br>
+    Calls: <code>Coupons.assign_banners/2</code></p>
+
+    <div style="margin-top:12px">
+      <strong style="color:#f8fafc; font-size:13px">Creates in <code>coupon_banners</code>:</strong>
+      <ul style="font-size:13px; color:#94a3b8; margin-top:8px; padding-left:16px; line-height:2;">
+        <li>Links coupon to 0-5 banners with display order</li>
+        <li>Default types: MODULE, CHAT, PHYSICAL_ASSESSMENT, DASS, FOOD_JOURNAL</li>
+        <li>Each banner is found-or-created in <code>banners</code> table (with auto-generated title, deeplink URL)</li>
+        <li><strong>Async side effect:</strong> propagates banners to all existing users on this coupon via <code>sync_banners_with_coupon_users</code></li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="card" style="border-left:3px solid #94a3b8">
+    <strong style="color:#94a3b8; font-size:13px">Admin 2.0 (naluri-admin) Status</strong>
+    <p style="margin-top:8px; margin-bottom:0;">Admin 2.0 currently reads coupon data from Pathfinder (<code>/coupon/list</code>, <code>/coupon/show/{code}</code>) but manages plans and subscriptions via the entitlement service. It does not yet have a coupon creation form, creation still happens in the old Pathfinder admin. The migration would unify all coupon operations under the entitlement service.</p>
+  </div>
+</section>
+
+<!-- ===== CURRENT STATE ===== -->
+<section id="current">
+  <h2>Current Database Schema - Where Things Live</h2>
+  <p>Red border = still in Pathfinder (needs to move). Green border = already in entitlement service.</p>
+
+  <div class="split">
+    <div>
+      <h3 style="color:#fca5a5">Pathfinder (v1 - Elixir Monolith)</h3>
+      <div class="table-box source" style="margin-bottom:8px">
+        <div class="table-title">coupons</div>
+        <div class="table-row pk"><span class="col-name">id</span><span class="col-type">integer PK</span></div>
+        <div class="table-row"><span class="col-name">title, code, sponsor</span><span class="col-type">string</span></div>
+        <div class="table-row"><span class="col-name">value_type, value_cents</span><span class="col-type">discount</span></div>
+        <div class="table-row"><span class="col-name">active, limit, is_community</span><span class="col-type">control</span></div>
+        <div class="table-row"><span class="col-name">logo, home_image</span><span class="col-type">S3 URLs</span></div>
+        <div class="table-row fk"><span class="col-name">plan_id</span><span class="col-type">integer FK</span></div>
+      </div>
+      <div class="grid-2">
+        <div class="table-box source">
+          <div class="table-title">coupon_codes</div>
+          <div class="table-row"><span class="col-name">name</span><span class="col-type">alias</span></div>
+          <div class="table-row fk"><span class="col-name">coupon_id</span><span class="col-type">FK</span></div>
+        </div>
+        <div class="table-box source">
+          <div class="table-title">coupons_plans</div>
+          <div class="table-row fk"><span class="col-name">coupon_id</span><span class="col-type">PK,FK</span></div>
+          <div class="table-row fk"><span class="col-name">plan_id</span><span class="col-type">PK,FK</span></div>
+          <div class="table-row"><span class="col-name">country_code</span><span class="col-type">PK</span></div>
+        </div>
+      </div>
+      <div class="grid-2" style="margin-top:8px">
+        <div class="table-box source">
+          <div class="table-title">channel_assignment_rules</div>
+          <div class="table-row"><span class="col-name">type, languages[], countries[]</span></div>
+          <div class="table-row"><span class="col-name">gender, is_hidden</span></div>
+          <div class="table-row fk"><span class="col-name">coupon_id</span><span class="col-type">FK</span></div>
+        </div>
+        <div>
+          <div class="table-box source" style="margin-bottom:8px">
+            <div class="table-title">channel_assignment_rules_experts</div>
+            <div class="table-row fk"><span class="col-name">rule_id, expert_id</span></div>
+          </div>
+          <div class="table-box source">
+            <div class="table-title">coupon_banners</div>
+            <div class="table-row fk"><span class="col-name">coupon_id, banner_id</span></div>
+            <div class="table-row"><span class="col-name">order</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="split-arrow">&rarr;</div>
+
+    <div>
+      <h3 style="color:#86efac">Entitlement Service (v2 - NestJS)</h3>
+      <div class="table-box target" style="margin-bottom:8px">
+        <div class="table-title">subscriptions <span class="badge yellow" style="margin-left:auto">has couponCode as text only</span></div>
+        <div class="table-row pk"><span class="col-name">id</span><span class="col-type">UUID PK</span></div>
+        <div class="table-row fk"><span class="col-name">plan_id</span><span class="col-type">UUID FK</span></div>
+        <div class="table-row"><span class="col-name">owner_id, status</span></div>
+        <div class="table-row" style="color:#fde047"><span class="col-name">coupon_code</span><span class="col-type">text - NO FK</span></div>
+      </div>
+      <div class="grid-2">
+        <div class="table-box target">
+          <div class="table-title">plans</div>
+          <div class="table-row pk"><span class="col-name">id</span><span class="col-type">UUID PK</span></div>
+          <div class="table-row"><span class="col-name">name, description</span></div>
+        </div>
+        <div class="table-box target">
+          <div class="table-title">features</div>
+          <div class="table-row pk"><span class="col-name">id</span><span class="col-type">UUID PK</span></div>
+          <div class="table-row"><span class="col-name">scope, platform</span></div>
+        </div>
+      </div>
+      <div class="grid-2" style="margin-top:8px">
+        <div class="table-box target">
+          <div class="table-title">plan_features</div>
+          <div class="table-row fk"><span class="col-name">plan_id, feature_id</span></div>
+        </div>
+        <div class="table-box target">
+          <div class="table-title">subscription_users</div>
+          <div class="table-row fk"><span class="col-name">subscription_id, user_id</span></div>
+        </div>
+      </div>
+      <div class="grid-2" style="margin-top:8px">
+        <div class="table-box target">
+          <div class="table-title">organisations</div>
+          <div class="table-row"><span class="col-name">id, name</span></div>
+        </div>
+        <div class="table-box target">
+          <div class="table-title">permissions / user_permissions</div>
+          <div class="table-row"><span class="col-name">feature-level access control</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== TABLE MAPPING ===== -->
+<section id="mapping">
+  <h2>Table Mapping - What Becomes What</h2>
+  <p>Each Pathfinder table maps to a new table in the entitlement service. Integer PKs become UUIDs with the original ID stored in <code>legacy_id</code>.</p>
+
+  <div style="display:flex; flex-direction:column; gap:12px; margin-top:24px;">
+    <div class="split" style="grid-template-columns: 1fr 80px 1fr; align-items:center; background:#1e293b; border-radius:10px; padding:16px;">
+      <div style="text-align:right">
+        <div style="font-size:15px; color:#fca5a5; font-weight:700">coupons</div>
+        <div style="font-size:12px; color:#64748b">Main entity - 18 columns, int PK</div>
+      </div>
+      <div style="text-align:center; color:#3b82f6; font-size:24px; font-weight:bold">&rarr;</div>
+      <div>
+        <div style="font-size:15px; color:#86efac; font-weight:700">sponsor_codes</div>
+        <div style="font-size:12px; color:#64748b">UUID PK, legacy_id, +soft delete</div>
+      </div>
+    </div>
+
+    <div class="split" style="grid-template-columns: 1fr 80px 1fr; align-items:center; background:#1e293b; border-radius:10px; padding:16px;">
+      <div style="text-align:right">
+        <div style="font-size:15px; color:#fca5a5; font-weight:700">coupon_codes</div>
+        <div style="font-size:12px; color:#64748b">Code aliases per coupon</div>
+      </div>
+      <div style="text-align:center; color:#3b82f6; font-size:24px; font-weight:bold">&rarr;</div>
+      <div>
+        <div style="font-size:15px; color:#86efac; font-weight:700">sponsor_code_aliases</div>
+        <div style="font-size:12px; color:#64748b">UUID PK, legacy_id, +soft delete</div>
+      </div>
+    </div>
+
+    <div class="split" style="grid-template-columns: 1fr 80px 1fr; align-items:center; background:#1e293b; border-radius:10px; padding:16px;">
+      <div style="text-align:right">
+        <div style="font-size:15px; color:#fca5a5; font-weight:700">coupons_plans</div>
+        <div style="font-size:12px; color:#64748b">Country-specific plan mapping</div>
+      </div>
+      <div style="text-align:center; color:#3b82f6; font-size:24px; font-weight:bold">&rarr;</div>
+      <div>
+        <div style="font-size:15px; color:#86efac; font-weight:700">sponsor_code_plans</div>
+        <div style="font-size:12px; color:#64748b">Composite UUID PK</div>
+      </div>
+    </div>
+
+    <div class="split" style="grid-template-columns: 1fr 80px 1fr; align-items:center; background:#1e293b; border-radius:10px; padding:16px;">
+      <div style="text-align:right">
+        <div style="font-size:15px; color:#fca5a5; font-weight:700">channel_assignment_rules</div>
+        <div style="font-size:12px; color:#64748b">Coach matching per coupon</div>
+      </div>
+      <div style="text-align:center; color:#3b82f6; font-size:24px; font-weight:bold">&rarr;</div>
+      <div>
+        <div style="font-size:15px; color:#86efac; font-weight:700">coach_assignment_rules</div>
+        <div style="font-size:12px; color:#64748b">UUID PK, legacy_id, +soft delete</div>
+      </div>
+    </div>
+
+    <div class="split" style="grid-template-columns: 1fr 80px 1fr; align-items:center; background:#1e293b; border-radius:10px; padding:16px;">
+      <div style="text-align:right">
+        <div style="font-size:15px; color:#fca5a5; font-weight:700">channel_assignment_rules_experts</div>
+        <div style="font-size:12px; color:#64748b">Rule-to-expert junction</div>
+      </div>
+      <div style="text-align:center; color:#3b82f6; font-size:24px; font-weight:bold">&rarr;</div>
+      <div>
+        <div style="font-size:15px; color:#86efac; font-weight:700">coach_assignment_rule_experts</div>
+        <div style="font-size:12px; color:#64748b">expert_id: int &rarr; string</div>
+      </div>
+    </div>
+
+    <div class="split" style="grid-template-columns: 1fr 80px 1fr; align-items:center; background:#1e293b; border-radius:10px; padding:16px;">
+      <div style="text-align:right">
+        <div style="font-size:15px; color:#fca5a5; font-weight:700">coupon_banners</div>
+        <div style="font-size:12px; color:#64748b">Banner association + order</div>
+      </div>
+      <div style="text-align:center; color:#3b82f6; font-size:24px; font-weight:bold">&rarr;</div>
+      <div>
+        <div style="font-size:15px; color:#86efac; font-weight:700">sponsor_code_banners</div>
+        <div style="font-size:12px; color:#64748b">UUID PK (new), banner_id as string</div>
+      </div>
+    </div>
+
+    <div class="split" style="grid-template-columns: 1fr 80px 1fr; align-items:center; background:#0f172a; border:2px dashed #334155; border-radius:10px; padding:16px;">
+      <div style="text-align:right">
+        <div style="font-size:15px; color:#fde047; font-weight:700">subscriptions.coupon_code</div>
+        <div style="font-size:12px; color:#64748b">Plain text, no validation</div>
+      </div>
+      <div style="text-align:center; color:#fde047; font-size:24px; font-weight:bold">+</div>
+      <div>
+        <div style="font-size:15px; color:#fde047; font-weight:700">subscriptions.sponsor_code_id</div>
+        <div style="font-size:12px; color:#64748b">Proper UUID FK (added alongside text field)</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== TARGET SCHEMA ===== -->
+<section id="target-schema">
+  <h2>Target Schema - Entity Relationship</h2>
+  <p>The complete entitlement service schema after migration. Yellow = new tables from Pathfinder.</p>
+
+  <div class="diagram" style="text-align:center">
+    <!-- Plans at the top center -->
+    <div style="display:inline-block; margin-bottom: 32px;">
+      <div class="table-box target" style="display:inline-block; min-width:240px; text-align:left">
+        <div class="table-title" style="background:#052e16; color:#86efac">plans (existing)</div>
+        <div class="table-row pk"><span class="col-name">id</span><span class="col-type">UUID PK</span></div>
+        <div class="table-row"><span class="col-name">name</span><span class="col-type">string</span></div>
+        <div class="table-row"><span class="col-name">description</span><span class="col-type">string?</span></div>
+      </div>
+    </div>
+
+    <!-- Arrows down -->
+    <div style="display:flex; justify-content:center; gap:200px; color:#475569; font-size:18px; margin-bottom:4px;">
+      <span>&darr; FK</span>
+      <span>&darr; FK</span>
+      <span>&darr; FK</span>
+    </div>
+
+    <!-- Three columns below plans -->
+    <div class="grid-3" style="text-align:left; margin-bottom:24px">
+      <!-- Left: sponsor_codes -->
+      <div>
+        <div class="table-box" style="border-color:#eab308">
+          <div class="table-title" style="background:#713f12; color:#fde047">sponsor_codes (NEW)</div>
+          <div class="table-row pk"><span class="col-name">id</span><span class="col-type">UUID PK</span></div>
+          <div class="table-row"><span class="col-name">title</span><span class="col-type">string</span></div>
+          <div class="table-row"><span class="col-name">code</span><span class="col-type">string UNIQUE</span></div>
+          <div class="table-row"><span class="col-name">sponsor</span><span class="col-type">string?</span></div>
+          <div class="table-row"><span class="col-name">active</span><span class="col-type">boolean</span></div>
+          <div class="table-row"><span class="col-name">usage_limit</span><span class="col-type">int?</span></div>
+          <div class="table-row"><span class="col-name">is_community</span><span class="col-type">boolean</span></div>
+          <div class="table-row"><span class="col-name">value_type, value_cents...</span><span class="col-type">discount</span></div>
+          <div class="table-row"><span class="col-name">logo, home_image</span><span class="col-type">S3 URLs</span></div>
+          <div class="table-row"><span class="col-name">main_coach_channel_type</span><span class="col-type">string?</span></div>
+          <div class="table-row fk"><span class="col-name">plan_id</span><span class="col-type">UUID FK &rarr; plans</span></div>
+          <div class="table-row new"><span class="col-name">legacy_id</span><span class="col-type">int? UNIQUE</span></div>
+          <div class="table-row new"><span class="col-name">deleted_at</span><span class="col-type">timestamp?</span></div>
+        </div>
+
+        <div style="color:#475569; text-align:center; margin:4px 0">&darr; has many</div>
+
+        <div class="grid-2" style="gap:8px">
+          <div class="table-box" style="border-color:#eab308">
+            <div class="table-title" style="background:#713f12; color:#fde047; font-size:12px">sponsor_code_aliases</div>
+            <div class="table-row"><span class="col-name">name</span><span class="col-type">UNIQUE</span></div>
+            <div class="table-row fk"><span class="col-name">sponsor_code_id</span><span class="col-type">FK</span></div>
+            <div class="table-row new"><span class="col-name">legacy_id</span><span class="col-type">int?</span></div>
+          </div>
+          <div class="table-box" style="border-color:#eab308">
+            <div class="table-title" style="background:#713f12; color:#fde047; font-size:12px">sponsor_code_banners</div>
+            <div class="table-row fk"><span class="col-name">sponsor_code_id</span><span class="col-type">FK</span></div>
+            <div class="table-row"><span class="col-name">banner_id</span><span class="col-type">string</span></div>
+            <div class="table-row"><span class="col-name">order</span><span class="col-type">int</span></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Middle: sponsor_code_plans + coach rules -->
+      <div>
+        <div class="table-box" style="border-color:#eab308; margin-bottom:8px">
+          <div class="table-title" style="background:#713f12; color:#fde047">sponsor_code_plans (NEW)</div>
+          <div class="table-row pk"><span class="col-name">sponsor_code_id</span><span class="col-type">PK, FK &rarr; sponsor_codes</span></div>
+          <div class="table-row pk"><span class="col-name">plan_id</span><span class="col-type">PK, FK &rarr; plans</span></div>
+          <div class="table-row pk"><span class="col-name">country_code</span><span class="col-type">PK (e.g. "my")</span></div>
+        </div>
+
+        <div class="table-box" style="border-color:#eab308; margin-bottom:8px">
+          <div class="table-title" style="background:#713f12; color:#fde047">coach_assignment_rules (NEW)</div>
+          <div class="table-row pk"><span class="col-name">id</span><span class="col-type">UUID PK</span></div>
+          <div class="table-row fk"><span class="col-name">sponsor_code_id</span><span class="col-type">FK</span></div>
+          <div class="table-row"><span class="col-name">type</span><span class="col-type">channel type</span></div>
+          <div class="table-row"><span class="col-name">languages[]</span><span class="col-type">string[]</span></div>
+          <div class="table-row"><span class="col-name">countries[]</span><span class="col-type">string[]</span></div>
+          <div class="table-row"><span class="col-name">gender</span><span class="col-type">all/male/female</span></div>
+          <div class="table-row new"><span class="col-name">legacy_id</span><span class="col-type">int? UNIQUE</span></div>
+        </div>
+
+        <div style="color:#475569; text-align:center; margin:4px 0">&darr; has many</div>
+
+        <div class="table-box" style="border-color:#eab308">
+          <div class="table-title" style="background:#713f12; color:#fde047; font-size:12px">coach_assignment_rule_experts</div>
+          <div class="table-row pk"><span class="col-name">rule_id</span><span class="col-type">PK, FK</span></div>
+          <div class="table-row pk"><span class="col-name">expert_id</span><span class="col-type">PK (string)</span></div>
+        </div>
+      </div>
+
+      <!-- Right: subscriptions -->
+      <div>
+        <div class="table-box target" style="margin-bottom:8px">
+          <div class="table-title" style="background:#052e16; color:#86efac">subscriptions (modified)</div>
+          <div class="table-row pk"><span class="col-name">id</span><span class="col-type">UUID PK</span></div>
+          <div class="table-row fk"><span class="col-name">plan_id</span><span class="col-type">UUID FK &rarr; plans</span></div>
+          <div class="table-row new" style="background:rgba(234,179,8,0.15)"><span class="col-name" style="color:#fde047">sponsor_code_id</span><span class="col-type" style="color:#fde047">UUID FK &rarr; sponsor_codes (NEW)</span></div>
+          <div class="table-row"><span class="col-name" style="text-decoration:line-through; opacity:0.5">coupon_code</span><span class="col-type" style="opacity:0.5">text (deprecated)</span></div>
+          <div class="table-row"><span class="col-name">owner_id, status</span></div>
+          <div class="table-row"><span class="col-name">start_date, end_date</span></div>
+          <div class="table-row fk"><span class="col-name">org_id</span><span class="col-type">FK &rarr; organisations</span></div>
+        </div>
+
+        <div style="color:#475569; text-align:center; margin:4px 0">&darr; has many</div>
+
+        <div class="table-box target" style="margin-bottom:8px">
+          <div class="table-title" style="background:#052e16; color:#86efac">subscription_users</div>
+          <div class="table-row pk"><span class="col-name">subscription_id</span><span class="col-type">PK, FK</span></div>
+          <div class="table-row pk"><span class="col-name">user_id</span><span class="col-type">PK</span></div>
+        </div>
+
+        <div class="table-box target" style="margin-bottom:8px">
+          <div class="table-title" style="background:#052e16; color:#86efac">features</div>
+          <div class="table-row"><span class="col-name">scope, platform</span></div>
+          <div class="table-row"><span class="col-name">display_name, metadata</span></div>
+        </div>
+
+        <div class="table-box target">
+          <div class="table-title" style="background:#052e16; color:#86efac">plan_features</div>
+          <div class="table-row fk"><span class="col-name">plan_id, feature_id</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== FIELD MAPPING ===== -->
+<section id="field-mapping">
+  <h2>Field-by-Field Mapping</h2>
+  <p>Detailed column mapping for the main table: <strong>coupons &rarr; sponsor_codes</strong></p>
+
+  <div class="card" style="overflow-x:auto">
+    <div class="mapping mapping-header">
+      <span>Pathfinder (source)</span>
+      <span></span>
+      <span>Entitlement (target)</span>
+      <span>Transform</span>
+    </div>
+    <div class="mapping"><span class="col-name" style="color:#fca5a5">id (int)</span><span class="arrow">&rarr;</span><span class="col-name" style="color:#86efac">legacy_id (int?)</span><span class="transform">Store original, generate new UUID</span></div>
+    <div class="mapping"><span class="col-name" style="color:#fca5a5">title</span><span class="arrow">&rarr;</span><span class="col-name" style="color:#86efac">title</span><span class="transform">Direct copy</span></div>
+    <div class="mapping"><span class="col-name" style="color:#fca5a5">code</span><span class="arrow">&rarr;</span><span class="col-name" style="color:#86efac">code</span><span class="transform">Direct (already lowercase)</span></div>
+    <div class="mapping"><span class="col-name" style="color:#fca5a5">sponsor</span><span class="arrow">&rarr;</span><span class="col-name" style="color:#86efac">sponsor</span><span class="transform">Direct copy</span></div>
+    <div class="mapping"><span class="col-name" style="color:#fca5a5">description</span><span class="arrow">&rarr;</span><span class="col-name" style="color:#86efac">description</span><span class="transform">Direct copy</span></div>
+    <div class="mapping"><span class="col-name" style="color:#fca5a5">message</span><span class="arrow">&rarr;</span><span class="col-name" style="color:#86efac">message</span><span class="transform">Direct copy</span></div>
+    <div class="mapping"><span class="col-name" style="color:#fca5a5">value_type</span><span class="arrow">&rarr;</span><span class="col-name" style="color:#86efac">value_type</span><span class="transform">Direct copy</span></div>
+    <div class="mapping"><span class="col-name" style="color:#fca5a5">value_cents</span><span class="arrow">&rarr;</span><span class="col-name" style="color:#86efac">value_cents</span><span class="transform">Direct copy</span></div>
+    <div class="mapping"><span class="col-name" style="color:#fca5a5">value_percentage</span><span class="arrow">&rarr;</span><span class="col-name" style="color:#86efac">value_percentage</span><span class="transform">Direct copy</span></div>
+    <div class="mapping"><span class="col-name" style="color:#fca5a5">currency</span><span class="arrow">&rarr;</span><span class="col-name" style="color:#86efac">currency</span><span class="transform">Direct copy</span></div>
+    <div class="mapping"><span class="col-name" style="color:#fca5a5">active</span><span class="arrow">&rarr;</span><span class="col-name" style="color:#86efac">active</span><span class="transform">Direct copy</span></div>
+    <div class="mapping" style="background:rgba(234,179,8,0.1)"><span class="col-name" style="color:#fca5a5">limit</span><span class="arrow">&rarr;</span><span class="col-name" style="color:#86efac">usage_limit</span><span class="transform" style="color:#fde047">Renamed (limit is reserved)</span></div>
+    <div class="mapping"><span class="col-name" style="color:#fca5a5">logo</span><span class="arrow">&rarr;</span><span class="col-name" style="color:#86efac">logo</span><span class="transform">Direct (S3 URL)</span></div>
+    <div class="mapping"><span class="col-name" style="color:#fca5a5">home_image</span><span class="arrow">&rarr;</span><span class="col-name" style="color:#86efac">home_image</span><span class="transform">Direct (S3 URL)</span></div>
+    <div class="mapping"><span class="col-name" style="color:#fca5a5">main_coach_channel_type</span><span class="arrow">&rarr;</span><span class="col-name" style="color:#86efac">main_coach_channel_type</span><span class="transform">Direct copy</span></div>
+    <div class="mapping"><span class="col-name" style="color:#fca5a5">is_community</span><span class="arrow">&rarr;</span><span class="col-name" style="color:#86efac">is_community</span><span class="transform">Direct copy</span></div>
+    <div class="mapping" style="background:rgba(234,179,8,0.1)"><span class="col-name" style="color:#fca5a5">plan_id (int FK)</span><span class="arrow">&rarr;</span><span class="col-name" style="color:#86efac">plan_id (UUID FK)</span><span class="transform" style="color:#fde047">Lookup: int &rarr; UUID via plan mapping</span></div>
+    <div class="mapping"><span class="col-name" style="color:#fca5a5">inserted_at</span><span class="arrow">&rarr;</span><span class="col-name" style="color:#86efac">inserted_at</span><span class="transform">Direct copy</span></div>
+    <div class="mapping"><span class="col-name" style="color:#fca5a5">updated_at</span><span class="arrow">&rarr;</span><span class="col-name" style="color:#86efac">updated_at</span><span class="transform">Direct copy</span></div>
+    <div class="mapping" style="background:rgba(34,197,94,0.1)"><span class="col-name" style="color:#64748b">(n/a)</span><span class="arrow">&rarr;</span><span class="col-name" style="color:#86efac">deleted_at</span><span class="transform" style="color:#22c55e">New field, set to NULL</span></div>
+  </div>
+</section>
+
+<!-- ===== MIGRATION ORDER ===== -->
+<section id="migration-order">
+  <h2>Data Migration Execution Order</h2>
+  <p>Steps must run in dependency order. Steps marked "parallel" can run simultaneously.</p>
+
+  <div class="card">
+    <div class="steps">
+      <div class="step" style="opacity:0.6">
+        <div class="step-title">Step 0: Pre-requisite</div>
+        <div class="step-desc">Plans must already exist in entitlement service. A plan ID mapping (Pathfinder int &rarr; entitlement UUID) must be available.</div>
+        <div class="step-deps">Blocker: need to confirm how plan IDs map</div>
+      </div>
+
+      <div class="step active">
+        <div class="step-title">Step 1: Migrate sponsor_codes</div>
+        <div class="step-desc">Migrate <code>coupons</code> &rarr; <code>sponsor_codes</code>. Lookup plan_id via mapping. Store original ID in legacy_id.</div>
+        <div class="step-deps">Depends on: Step 0 (plan mapping)</div>
+      </div>
+
+      <div class="step active">
+        <div class="step-title">Step 2a: Migrate sponsor_code_aliases <span class="parallel-badge">parallel</span></div>
+        <div class="step-desc">Migrate <code>coupon_codes</code> &rarr; <code>sponsor_code_aliases</code>. Resolve coupon_id to sponsor_code_id via legacy_id lookup.</div>
+        <div class="step-deps">Depends on: Step 1</div>
+      </div>
+
+      <div class="step active">
+        <div class="step-title">Step 2b: Migrate sponsor_code_plans <span class="parallel-badge">parallel</span></div>
+        <div class="step-desc">Migrate <code>coupons_plans</code> &rarr; <code>sponsor_code_plans</code>. Resolve both coupon_id and plan_id.</div>
+        <div class="step-deps">Depends on: Step 1</div>
+      </div>
+
+      <div class="step active">
+        <div class="step-title">Step 2c: Migrate coach_assignment_rules <span class="parallel-badge">parallel</span></div>
+        <div class="step-desc">Migrate <code>channel_assignment_rules</code> &rarr; <code>coach_assignment_rules</code>. Arrays (languages, countries) copy directly.</div>
+        <div class="step-deps">Depends on: Step 1</div>
+      </div>
+
+      <div class="step active">
+        <div class="step-title">Step 2d: Migrate sponsor_code_banners <span class="parallel-badge">parallel</span></div>
+        <div class="step-desc">Migrate <code>coupon_banners</code> &rarr; <code>sponsor_code_banners</code>. Generate new UUID PK. Cast banner_id int to string.</div>
+        <div class="step-deps">Depends on: Step 1</div>
+      </div>
+
+      <div class="step active">
+        <div class="step-title">Step 3: Migrate coach_assignment_rule_experts</div>
+        <div class="step-desc">Migrate <code>channel_assignment_rules_experts</code> &rarr; <code>coach_assignment_rule_experts</code>. Cast expert_id int to string.</div>
+        <div class="step-deps">Depends on: Step 2c (coach_assignment_rules must exist first)</div>
+      </div>
+
+      <div class="step active">
+        <div class="step-title">Step 4: Backfill subscriptions.sponsor_code_id</div>
+        <div class="step-desc">For existing subscriptions with coupon_code text: lowercase &rarr; search aliases &rarr; fallback to primary code &rarr; set FK. Log unresolved codes.</div>
+        <div class="step-deps">Depends on: Steps 2a (aliases must exist for lookup)</div>
+      </div>
+
+      <div class="step done">
+        <div class="step-title">Step 5: Verify</div>
+        <div class="step-desc">Row counts match. FK integrity passes. Code validation returns same results as Pathfinder.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== PHASE OUTLINE ===== -->
+<section id="phases">
+  <h2>Migration Phase Outline - Rough Task Breakdown</h2>
+  <p>Each phase is independently deployable. Phases A and B are DB/data work. Phases C and D are code changes.</p>
+
+  <div class="phase-card" style="border-left: 4px solid #93c5fd">
+    <div class="phase-card-header">
+      <span class="phase-badge blue">Phase A</span>
+      <span class="phase-card-title">Schema Migration</span>
+    </div>
+    <p style="font-size:13px">Add new tables to entitlement service DB. No functional changes, existing system continues unchanged.</p>
+    <ul class="task-list">
+      <li>Confirm plan ID mapping strategy (int &rarr; UUID). Decide: legacy_id on plans, manual mapping, or new migration.</li>
+      <li>Write Prisma schema for <code>sponsor_codes</code>, <code>sponsor_code_aliases</code></li>
+      <li>Write Prisma schema for <code>sponsor_code_plans</code>, <code>coach_assignment_rules</code>, <code>coach_assignment_rule_experts</code>, <code>sponsor_code_banners</code></li>
+      <li>Add <code>sponsor_code_id</code> FK on <code>subscriptions</code> model (nullable, alongside existing <code>coupon_code</code> text)</li>
+      <li>Run <code>prisma migrate</code> to create tables in dev/staging</li>
+      <li>Verify schema with empty tables, check indexes and constraints</li>
+    </ul>
+  </div>
+
+  <div class="phase-card" style="border-left: 4px solid #fde047">
+    <div class="phase-card-header">
+      <span class="phase-badge yellow">Phase B</span>
+      <span class="phase-card-title">Data Migration</span>
+    </div>
+    <p style="font-size:13px">Populate new tables from Pathfinder data. Both systems have the data, Pathfinder remains source of truth.</p>
+    <ul class="task-list">
+      <li>Build migration script (idempotent, batched, dry-run mode, logging)</li>
+      <li class="sub">Step 1: Migrate <code>coupons</code> &rarr; <code>sponsor_codes</code> (with plan_id int &rarr; UUID lookup)</li>
+      <li class="sub">Step 2a-d: Migrate aliases, plans, coach rules, banners (parallel)</li>
+      <li class="sub">Step 3: Migrate <code>coach_assignment_rule_experts</code> (expert_id int &rarr; string)</li>
+      <li class="sub">Step 4: Backfill <code>subscriptions.sponsor_code_id</code> from <code>coupon_code</code> text</li>
+      <li>Run dry-run on staging, verify counts match Pathfinder</li>
+      <li>Run actual migration on staging, verify FK integrity</li>
+      <li>Run migration on production</li>
+      <li>Verify: row counts, FK integrity, code validation returns same results</li>
+    </ul>
+  </div>
+
+  <div class="phase-card" style="border-left: 4px solid #d8b4fe">
+    <div class="phase-card-header">
+      <span class="phase-badge purple">Phase C</span>
+      <span class="phase-card-title">API + Code Migration</span>
+    </div>
+    <p style="font-size:13px">Build new endpoints in entitlement service. Switch Admin 2.0 and mobile app from Pathfinder to entitlement service.</p>
+    <ul class="task-list">
+      <li style="color:#64748b; font-style:italic">TBD, to be scoped after Phase B is complete</li>
+    </ul>
+  </div>
+
+  <div class="phase-card" style="border-left: 4px solid #86efac">
+    <div class="phase-card-header">
+      <span class="phase-badge green">Phase D</span>
+      <span class="phase-card-title">Cutover + Cleanup</span>
+    </div>
+    <p style="font-size:13px">Deprecate and remove Pathfinder coupon code. Entitlement service is sole source of truth.</p>
+    <ul class="task-list">
+      <li style="color:#64748b; font-style:italic">TBD, to be scoped after Phase C is complete</li>
+    </ul>
+  </div>
+</section>
+
+<!-- ===== TIMELINE ===== -->
+<section id="timeline">
+  <h2>Backward Compatibility Timeline</h2>
+  <p>Four phases from schema creation to full cutover. Each phase is independently deployable.</p>
+
+  <div class="timeline">
+    <div class="phase" style="background:#1e293b">
+      <div class="phase-label" style="color:#93c5fd">Phase A</div>
+      <div class="phase-title">Schema Migration</div>
+      <div class="phase-desc">Add 6 new tables to entitlement service. No impact on existing functionality. couponCode text field stays.</div>
+    </div>
+    <div class="phase" style="background:#1e293b">
+      <div class="phase-label" style="color:#fde047">Phase B</div>
+      <div class="phase-title">Data Migration</div>
+      <div class="phase-desc">Populate new tables from Pathfinder. Backfill sponsor_code_id on existing subscriptions. Both text and FK exist in parallel.</div>
+    </div>
+    <div class="phase" style="background:#1e293b">
+      <div class="phase-label" style="color:#d8b4fe">Phase C</div>
+      <div class="phase-title">API Migration</div>
+      <div class="phase-desc">Build sponsor-codes CRUD endpoints. Admin 2.0 coupon pages switch from Pathfinder to entitlement service.</div>
+    </div>
+    <div class="phase" style="background:#1e293b">
+      <div class="phase-label" style="color:#86efac">Phase D</div>
+      <div class="phase-title">Cutover</div>
+      <div class="phase-desc">Deprecate Pathfinder coupon endpoints. Drop couponCode text field. Archive Pathfinder coupon tables.</div>
+    </div>
+  </div>
+
+  <h3>Migration Strategy Properties</h3>
+  <div class="grid-4">
+    <div class="card" style="text-align:center; padding:16px">
+      <div style="font-size:24px; margin-bottom:8px">&#8635;</div>
+      <strong style="color:#f8fafc; font-size:13px">Idempotent</strong>
+      <p style="font-size:12px; margin:4px 0 0">legacy_id as dedup key. Safe to re-run.</p>
+    </div>
+    <div class="card" style="text-align:center; padding:16px">
+      <div style="font-size:24px; margin-bottom:8px">&#9776;</div>
+      <strong style="color:#f8fafc; font-size:13px">Batched</strong>
+      <p style="font-size:12px; margin:4px 0 0">Process in chunks of 100-500 records.</p>
+    </div>
+    <div class="card" style="text-align:center; padding:16px">
+      <div style="font-size:24px; margin-bottom:8px">&#128269;</div>
+      <strong style="color:#f8fafc; font-size:13px">Dry-run</strong>
+      <p style="font-size:12px; margin:4px 0 0">Validate counts & FKs without writing.</p>
+    </div>
+    <div class="card" style="text-align:center; padding:16px">
+      <div style="font-size:24px; margin-bottom:8px">&#8634;</div>
+      <strong style="color:#f8fafc; font-size:13px">Rollback</strong>
+      <p style="font-size:12px; margin:4px 0 0">DELETE WHERE legacy_id IS NOT NULL.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ===== RISKS ===== -->
+<section id="risks">
+  <h2>Risks & Open Questions</h2>
+
+  <table class="risk-table">
+    <thead>
+      <tr><th>Risk</th><th>Severity</th><th>Mitigation</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>Plan ID mapping doesn't exist yet (int &rarr; UUID)</td>
+        <td class="risk-high">HIGH - Blocker</td>
+        <td>Clarify plan migration status first. May need legacy_id on plans table too.</td>
+      </tr>
+      <tr>
+        <td>Banner system may not move to entitlement service</td>
+        <td class="risk-med">MEDIUM</td>
+        <td>Use string banner_id (not FK) - loose coupling. Banners may live elsewhere.</td>
+      </tr>
+      <tr>
+        <td>Expert/user IDs: integers in Pathfinder, strings in entitlement service</td>
+        <td class="risk-med">MEDIUM</td>
+        <td>Cast to string during migration. Verify against user identity service.</td>
+      </tr>
+      <tr>
+        <td>Usage counting logic changes (users.coupon_id vs subscription_users count)</td>
+        <td class="risk-med">MEDIUM</td>
+        <td>Validate counts match between old and new before cutover.</td>
+      </tr>
+      <tr>
+        <td>S3 URLs for logo/home_image/photo</td>
+        <td class="risk-low">LOW</td>
+        <td>URLs should be stable. Verify accessibility from entitlement service environment.</td>
+      </tr>
+      <tr>
+        <td>Dual-write data inconsistency during transition</td>
+        <td class="risk-med">MEDIUM</td>
+        <td>Sync mechanism + reconciliation script to detect drift between Pathfinder and entitlement service.</td>
+      </tr>
+      <tr>
+        <td>Coupon attach side effects (coach channel, banners) still live in Pathfinder</td>
+        <td class="risk-med">MEDIUM</td>
+        <td>Phase C must decide: port all side effects to entitlement service, or have entitlement service call Pathfinder for coach/banner operations during transition.</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="card" style="border-left:3px solid #3b82f6; margin-top:24px">
+    <strong style="color:#93c5fd">Key Open Question</strong>
+    <p style="margin-top:8px">How do Pathfinder <code>plans.id</code> (integers) map to entitlement service <code>plans.id</code> (UUIDs)?</p>
+    <p style="margin-bottom:0; font-size:13px">Options: (A) Plans already have legacy_id | (B) Need to add legacy_id to plans | (C) Manual known mapping exists | (D) Plans haven't been migrated yet</p>
+  </div>
+</section>
+
+<div style="height:80px"></div>
+
+</body>
+</html>
